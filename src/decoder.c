@@ -60,7 +60,11 @@ int packet_decoder_proc(struct packet_decoder* pd, uint8_t* buf, size_t size) {
 				pd->packet->timestamp = 0;
 				pd->state = NEED_PACKET_TIMESTAMP;
 
-				// FIXME: check available buffer size
+				if (pd->buf_length < sizeof(struct ov_packet) ||
+				    ov_packet_captured_size(pd->packet) > pd->buf_length - sizeof(struct ov_packet)) {
+					pd->error_str = "Packet does not fit into the buffer";
+					return -1;
+				}
 			} break;
 			case NEED_PACKET_TIMESTAMP: {
 				pd->packet->timestamp |= ((uint64_t)*(buf++)) << (8 * (pd->ts_byte++));
