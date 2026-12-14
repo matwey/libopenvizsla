@@ -93,6 +93,13 @@ START_TEST (test_packet_decoder_truncated) {
 }
 END_TEST
 
+START_TEST (test_packet_decoder_too_large) {
+	char inp[] = {0xa0, 0x00, 0xff, 0x1f};
+	ck_assert_int_eq(packet_decoder_init(&pd, &p.packet, sizeof(struct ov_packet) + 16, &ops, NULL), 0);
+	ck_assert_int_lt(packet_decoder_proc(&pd, inp, sizeof(inp)), 0);
+}
+END_TEST
+
 START_TEST (test_frame_decoder1) {
 	char inp[] = {
 		0xd0, 0x1f, 0xa0, 0x00, 0x00, 0x03, 0x00, 0xba,
@@ -163,6 +170,7 @@ Suite* range_suite(void) {
 	tcase_add_test(tc_packet, test_packet_decoder4);
 	tcase_add_test(tc_packet, test_packet_decoder5);
 	tcase_add_test(tc_packet, test_packet_decoder_truncated);
+	tcase_add_test(tc_packet, test_packet_decoder_too_large);
 	suite_add_tcase(s, tc_packet);
 
 	tc_frame = tcase_create("Frame");
