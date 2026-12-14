@@ -467,6 +467,25 @@ static void print_extcap_options(const char* interface) {
 	       "{required=false}{group=Debug}\n");
 }
 
+static void print_help(const char* program) {
+	printf("Usage: %s [options]\n"
+	       "OpenVizsla Wireshark extcap capture tool.\n\n"
+	       "  -h, --help                  Show this help and exit\n"
+	       "  --extcap-interfaces         List capture interfaces\n"
+	       "  --extcap-version[=VERSION]  Report extcap version (optionally specify Wireshark version)\n"
+	       "  --extcap-interface INTERFACE Select capture interface\n"
+	       "  --extcap-dlts               List interface link-layer types\n"
+	       "  --extcap-config             List interface configuration options\n"
+	       "  --capture                   Start capture\n"
+	       "  --fifo PATH                 Write capture to PATH\n"
+	       "  -s, --speed SPEED           Set speed for the legacy interface: %d low, %d full, %d high\n"
+	       "  --filter-nak                Filter NAKed transactions\n"
+	       "  --filter-sof                Filter uninteresting Start-of-Frame packets\n"
+	       "  --debug-pcap PATH           Save unfiltered packets to PATH\n"
+	       "  --overwrite-debug-pcap      Overwrite an existing debug pcap file\n",
+	       program, OV_LOW_SPEED, OV_FULL_SPEED, OV_HIGH_SPEED);
+}
+
 int main(int argc, char** argv) {
 	uint32_t linktype = LINKTYPE_USBLL;
 	enum ov_usb_speed speed = OV_HIGH_SPEED;
@@ -483,6 +502,7 @@ int main(int argc, char** argv) {
 	int do_extcap_dlts = 0;
 	int do_extcap_config = 0;
 	int do_extcap_capture = 0;
+	int do_help = 0;
 	enum wireshark_version ws_version = WIRESHARK_VERSION_UNKNOWN;
 	const char* extcap_interface = NULL;
 	const char* extcap_fifo = NULL;
@@ -492,7 +512,8 @@ int main(int argc, char** argv) {
 #define ARG_EXTCAP_INTERFACE 1001
 #define ARG_EXTCAP_FIFO 1002
 
-	struct option long_options[] = {{"speed", required_argument, 0, 's'},
+	struct option long_options[] = {{"help", no_argument, 0, 'h'},
+	                                {"speed", required_argument, 0, 's'},
 	                                {"filter-nak", no_argument, &filter_naks, 1},
 	                                {"filter-sof", no_argument, &filter_sofs, 1},
 	                                {"overwrite-debug-pcap", no_argument, &overwrite_debug_pcap, 1},
@@ -511,10 +532,14 @@ int main(int argc, char** argv) {
 	int option_index = 0;
 	int c;
 
-	while (-1 != (c = getopt_long(argc, argv, "s:", long_options, &option_index))) {
+	opterr = 0;
+	while (-1 != (c = getopt_long(argc, argv, "hs:", long_options, &option_index))) {
 		switch (c) {
 			case 0:
 				/* getopt_long has set the flag. */
+				break;
+			case 'h':
+				do_help = 1;
 				break;
 			case 's': /* --speed */
 				speed = atoi(optarg);
@@ -542,10 +567,20 @@ int main(int argc, char** argv) {
 				extcap_fifo = optarg;
 				break;
 
+			case '?':
+				fprintf(stderr, "Unrecognized or invalid option: %s\n", argv[optind - 1]);
+				print_help(argv[0]);
+				return EXIT_FAILURE;
 			default:
-				fprintf(stderr, "getopt_long() returned character code 0x%X. Please report.\n", c);
-				return -1;
+				fprintf(stderr, "Unexpected option code 0x%X.\n", c);
+				print_help(argv[0]);
+				return EXIT_FAILURE;
 		}
+	}
+
+	if (do_help) {
+		print_help(argv[0]);
+		return EXIT_SUCCESS;
 	}
 
 	if (do_extcap_version) {
