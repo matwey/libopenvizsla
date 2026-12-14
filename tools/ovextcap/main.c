@@ -502,6 +502,7 @@ int main(int argc, char** argv) {
 	int do_extcap_dlts = 0;
 	int do_extcap_config = 0;
 	int do_extcap_capture = 0;
+	int do_help = 0;
 	enum wireshark_version ws_version = WIRESHARK_VERSION_UNKNOWN;
 	const char* extcap_interface = NULL;
 	const char* extcap_fifo = NULL;
@@ -531,14 +532,15 @@ int main(int argc, char** argv) {
 	int option_index = 0;
 	int c;
 
+	opterr = 0;
 	while (-1 != (c = getopt_long(argc, argv, "hs:", long_options, &option_index))) {
 		switch (c) {
 			case 0:
 				/* getopt_long has set the flag. */
 				break;
 			case 'h':
-				print_help(argv[0]);
-				return 0;
+				do_help = 1;
+				break;
 			case 's': /* --speed */
 				speed = atoi(optarg);
 				switch (speed) {
@@ -565,10 +567,20 @@ int main(int argc, char** argv) {
 				extcap_fifo = optarg;
 				break;
 
+			case '?':
+				fprintf(stderr, "Unrecognized or invalid option: %s\n", argv[optind - 1]);
+				print_help(argv[0]);
+				return EXIT_FAILURE;
 			default:
-				fprintf(stderr, "getopt_long() returned character code 0x%X. Please report.\n", c);
-				return -1;
+				fprintf(stderr, "Unexpected option code 0x%X.\n", c);
+				print_help(argv[0]);
+				return EXIT_FAILURE;
 		}
+	}
+
+	if (do_help) {
+		print_help(argv[0]);
+		return EXIT_SUCCESS;
 	}
 
 	if (do_extcap_version) {
