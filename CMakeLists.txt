@@ -159,6 +159,10 @@ foreach(test_source IN ITEMS ${TESTS})
 	add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach(test_source)
 
+add_test(NAME test_ovextcap_help
+	COMMAND ${CMAKE_COMMAND} -DOVEXTCAP=$<TARGET_FILE:ovextcap>
+		-P ${PROJECT_SOURCE_DIR}/test/ovextcap-help.cmake)
+
 install(TARGETS openvizsla
 	DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES "include/openvizsla.h"
